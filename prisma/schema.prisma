@@ -1,0 +1,197 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String       @id @default(uuid())
+  fullName    String
+  username    String?      @unique
+  bio         String?
+  email       String       @unique
+  password    String
+  roleId      String
+  role        Role         @relation(fields: [roleId], references: [id])
+  images      Image[]
+  location    String?
+  followers   Follower[]
+  followings  Following[]
+  connections Connection[]
+  createdAt   DateTime     @default(now())
+  posts       Post[]
+  likePosts   LikePost[]
+  stories     Story[]
+  viewStories ViewStory[]
+  messages    Message[]
+  comments    Comment[]
+  shares      Share[]
+}
+
+model Follower {
+  id             String   @id @default(uuid())
+  userFollowerId String
+  user           User     @relation(fields: [userFollowerId], references: [id])
+  userId         String
+  createdAt      DateTime @default(now())
+}
+
+model Following {
+  id              String   @id @default(uuid())
+  userFollowingId String
+  user            User     @relation(fields: [userFollowingId], references: [id])
+  userId          String
+  createdAt       DateTime @default(now())
+}
+
+model Connection {
+  id         String   @id @default(uuid())
+  fromUserId String
+  user       User     @relation(fields: [fromUserId], references: [id])
+  toUserId   String
+  statusId   String
+  status     Status   @relation(fields: [statusId], references: [id])
+  createdAt  DateTime @default(now())
+}
+
+model Status {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  createdAt   DateTime     @default(now())
+  connections Connection[]
+}
+
+model Post {
+  id         String     @id @default(uuid())
+  userId     String
+  user       User       @relation(fields: [userId], references: [id])
+  content    String?
+  images     Image[]
+  postTypeId String?
+  postType   Type?      @relation(fields: [postTypeId], references: [id])
+  likePosts  LikePost[]
+  createdAt  DateTime   @default(now())
+  comments   Comment[]
+  shares     Share[]
+}
+
+model LikePost {
+  id        String   @id @default(uuid())
+  count     Int
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Story {
+  id              String      @id @default(uuid())
+  userId          String
+  user            User        @relation(fields: [userId], references: [id])
+  content         String?
+  images          Image[]
+  mediaUrls       File[]
+  storyTypeId     String?
+  storyType       Type?       @relation(fields: [storyTypeId], references: [id])
+  viewStories     ViewStory[]
+  backgroundColor String
+  createdAt       DateTime    @default(now())
+}
+
+model ViewStory {
+  id        String   @id @default(uuid())
+  count     Int
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Message {
+  id            String   @id @default(uuid())
+  fromUserId    String
+  user          User     @relation(fields: [fromUserId], references: [id])
+  toUserId      String
+  text          String?
+  images        Image[]
+  files         File[]
+  messageTypeId String?
+  messageType   Type?    @relation(fields: [messageTypeId], references: [id])
+  isRead        Boolean  @default(false)
+  createdAt     DateTime @default(now())
+}
+
+model Type {
+  id        String    @id @default(ulid())
+  name      String    @unique
+  createdAt DateTime  @default(now())
+  posts     Post[]
+  stories   Story[]
+  messages  Message[]
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Share {
+  id               String   @id @default(uuid())
+  count            Int      @default(0)
+  isFacebookShare  Boolean  @default(false)
+  isTwitterShare   Boolean  @default(false)
+  isInstagramShare Boolean  @default(false)
+  userId           String
+  user             User     @relation(fields: [userId], references: [id])
+  postId           String
+  post             Post     @relation(fields: [postId], references: [id])
+  createdAt        DateTime @default(now())
+}
+
+model Image {
+  id        String   @id @default(uuid())
+  url       String   @unique
+  createdAt DateTime @default(now())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  postId    String?
+  post      Post?    @relation(fields: [postId], references: [id])
+  storyId   String?
+  story     Story?   @relation(fields: [storyId], references: [id])
+  messageId String?
+  message   Message? @relation(fields: [messageId], references: [id])
+}
+
+model File {
+  id        String   @id @default(uuid())
+  url       String   @unique
+  createdAt DateTime @default(now())
+  storyId   String?
+  story     Story?   @relation(fields: [storyId], references: [id])
+  messageId String?
+  message   Message? @relation(fields: [messageId], references: [id])
+}
+
+model Role {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  users     User[]
+}
