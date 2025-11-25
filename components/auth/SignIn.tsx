@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { loginSchema, LoginSchema } from '@/lib/validation/user.form';
@@ -10,18 +10,21 @@ import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
 import { signInUser } from '@/lib/actions/user.action';
 import { useAuth } from '@/context/AuthContext';
+import { LockIcon, LockOpenIcon, MailIcon } from 'lucide-react';
+import { Tooltip } from 'react-tooltip';
 
 export default function SignIn() {
+    const [showPassword, setShowPassword] = useState(false);
+
     const {
         register,
         handleSubmit,
         formState: { errors },
-        clearErrors,
     } = useForm<LoginSchema>({
         resolver: zodResolver(loginSchema()),
+        mode: 'onChange',
     });
 
-    const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
     const [state] = useState({
         success: false,
         error: false,
@@ -60,31 +63,8 @@ export default function SignIn() {
             toast.success('Sign in successfully !!');
         } else {
             toast.error(response.message || 'Sign in failed');
-            setTouchedFields({});
         }
     });
-
-    const handleFieldChange = (fieldName: string) => {
-        setTouchedFields((prev) => ({
-            ...prev,
-            [fieldName]: false,
-        }));
-    };
-
-    useEffect(() => {
-        if (Object.values(errors).length > 0) {
-            // Khi submit form, đánh dấu tất cả các trường là đã được submit
-            const updatedTouchedFields = Object.keys(errors).reduce(
-                (acc, fieldName) => ({
-                    ...acc,
-                    [fieldName]: true,
-                }),
-                touchedFields,
-            );
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setTouchedFields(updatedTouchedFields);
-        }
-    }, [errors, touchedFields]);
 
     return (
         <form
@@ -93,74 +73,67 @@ export default function SignIn() {
         >
             <h1 className="text-gray-900 text-3xl mt-10 font-medium">Login</h1>
             <p className="text-gray-500 text-sm mt-2">Please sign in to continue</p>
+            {/* email */}
             <div className="flex items-center w-full mt-4 bg-white border border-gray-300/80 h-12 rounded-full overflow-hidden pl-6 gap-2">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#6B7280"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="lucide lucide-mail-icon lucide-mail"
-                >
-                    <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                </svg>
+                <MailIcon size={14} />
                 <input
                     type="email"
                     {...register('email')}
                     placeholder="Email id"
-                    className="border-none outline-none ring-0"
-                    onChange={() => {
-                        handleFieldChange('email');
-                        clearErrors('email');
+                    className="border-none outline-none ring-0 w-full pr-6"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            onSubmit();
+                        }
                     }}
                 />
-                {touchedFields.email && errors.email?.message && (
-                    <p className="text-red-500 text-sm" style={{ maxWidth: '320px' }}>
-                        {errors.email.message}
-                    </p>
-                )}
             </div>
+            {errors.email?.message && (
+                <p className="text-red-500 text-sm text-left" style={{ maxWidth: '320px' }}>
+                    {errors.email.message}
+                </p>
+            )}
+            {/* password */}
             <div className="flex items-center mt-4 w-full bg-white border border-gray-300/80 h-12 rounded-full overflow-hidden pl-6 gap-2">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#6B7280"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="lucide lucide-lock-icon lucide-lock"
-                >
-                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                </svg>
+                {showPassword ? (
+                    <LockOpenIcon
+                        size={14}
+                        className="cursor-pointer"
+                        id="hide-password"
+                        onClick={() => setShowPassword(false)}
+                    />
+                ) : (
+                    <LockIcon
+                        size={14}
+                        className="cursor-pointer"
+                        id="show-password"
+                        onClick={() => setShowPassword(true)}
+                    />
+                )}
                 <input
                     type="password"
                     {...register('password')}
                     placeholder="Password"
-                    className="border-none outline-none ring-0"
-                    onChange={() => {
-                        handleFieldChange('password');
-                        clearErrors('password');
+                    className="border-none outline-none ring-0 w-full pr-6"
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            onSubmit();
+                        }
                     }}
                 />
-                {touchedFields.password && errors.password?.message && (
-                    <p className="text-red-500 text-sm" style={{ maxWidth: '320px' }}>
-                        {errors.password.message}
-                    </p>
-                )}
             </div>
+            {errors.password?.message && (
+                <p className="text-red-500 text-sm text-left" style={{ maxWidth: '320px' }}>
+                    {errors.password.message}
+                </p>
+            )}
+            {/* tooltip */}
+            <Tooltip anchorSelect="#show-password" content="Show" />
+            <Tooltip anchorSelect="#hide-password" content="Hide" />
             <div className="mt-4 text-left text-primary">
-                <button className="text-sm" type="reset">
+                <Link href={'/recover'} className="text-sm cursor-pointer hover:underline transition">
                     Forget password?
-                </button>
+                </Link>
             </div>
             <button className="mt-2 w-full h-11 rounded-full bg-linear-to-r from-indigo-500 to-purple-600 hover:from-indigo-700 hover:to-purple-800 active:scale-95 transition text-white cursor-pointer">
                 Login

@@ -1,5 +1,6 @@
 import { getMessages } from '@/lib/actions/message.action';
 import { create } from 'zustand';
+import { useGlobalLoadingStore } from './loading';
 
 type Message = {
     id: string;
@@ -24,14 +25,21 @@ type MessageStore = {
     fetchMessages: (currentUserId: string, targetUserId: string) => Promise<void>;
 };
 
-export const useMessageStore = create<MessageStore>((set) => ({
-    messages: [],
-    fetchMessages: async (currentUserId: string, targetUserId: string) => {
-        try {
-            const data = await getMessages(currentUserId, targetUserId);
-            set({ messages: data });
-        } catch (error) {
-            console.error('Error fetching messages:', error);
-        }
-    },
-}));
+export const useMessageStore = create<MessageStore>((set) => {
+    const globalStore = useGlobalLoadingStore.getState();
+    const { increment, decrement } = globalStore;
+    return {
+        messages: [],
+        fetchMessages: async (currentUserId: string, targetUserId: string) => {
+            increment();
+            try {
+                const data = await getMessages(currentUserId, targetUserId);
+                set({ messages: data });
+            } catch (error) {
+                console.error('Error fetching messages:', error);
+            } finally {
+                decrement();
+            }
+        },
+    };
+});

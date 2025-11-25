@@ -22,3 +22,14 @@ export const commentSchema = () => {
 };
 
 export type CommentSchema = z.infer<ReturnType<typeof commentSchema>>;
+
+export const replyCommentSchema = () => {
+    return z.object({
+        id: z.string().optional(),
+        content: z.string().min(1, { message: 'Reply comment content is required' }),
+        userId: z.string().nonempty({ message: 'User is required' }),
+        commentId: z.string().nonempty({ message: 'Comment is required' }),
+    });
+};
+
+export type ReplyCommentSchema = z.infer<ReturnType<typeof replyCommentSchema>>;

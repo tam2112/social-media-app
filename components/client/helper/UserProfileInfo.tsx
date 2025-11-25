@@ -1,9 +1,12 @@
+'use client';
+
+import { bioWithLinks } from '@/lib/utils';
 import { assets } from '@/public/assets';
 import { PostType, UserType } from '@/types/types';
 import { Calendar, MapPin, PenBox, Verified } from 'lucide-react';
 import moment from 'moment';
 import Image from 'next/image';
-import { Dispatch, SetStateAction } from 'react';
+import { Dispatch, SetStateAction, useEffect, useState } from 'react';
 
 export default function UserProfileInfo({
     user,
@@ -16,16 +19,29 @@ export default function UserProfileInfo({
     profileId?: string;
     setShowEdit: Dispatch<SetStateAction<boolean>>;
 }) {
+    const [truncatedBioHtml, setTruncatedBioHtml] = useState('');
+
+    useEffect(() => {
+        if (user.bio) {
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            setTruncatedBioHtml(user.bio);
+        } else {
+            setTruncatedBioHtml('NO BIO');
+        }
+    }, [user.bio]);
+
+    const bio = bioWithLinks(truncatedBioHtml);
+
     return (
         <div className="relative py-4 px-6 md:px-8 bg-white">
             <div className="flex flex-col md:flex-row items-start gap-6">
-                <div className="size-32 border-4 border-white shadow-lg absolute overflow-hidden -top-16 rounded-full">
+                <div className="size-32 border-4 border-white shadow-lg absolute -top-16 rounded-full overflow-hidden">
                     <Image
                         src={user.images.length > 0 ? user.images[0]?.url : assets.sample_profile}
                         alt=""
                         width={128}
                         height={128}
-                        className="absolute rounded-full z-2 object-contain"
+                        className="absolute rounded-full z-2 object-cover"
                     />
                 </div>
                 <div className="w-full pt-16 md:pt-0 md:pl-36">
@@ -49,7 +65,7 @@ export default function UserProfileInfo({
                         )}
                     </div>
                     {/* bio */}
-                    <p className="text-gray-700 text-sm max-w-md mt-4">{user.bio ? user.bio : 'NO BIO'}</p>
+                    <p className="text-gray-700 text-sm max-w-md mt-4" dangerouslySetInnerHTML={{ __html: bio }}></p>
                     {/* location | joined */}
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-500 mt-4">
                         <span className="flex items-center gap-1.5">

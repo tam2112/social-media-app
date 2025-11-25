@@ -43,24 +43,53 @@ export type UserType = {
         };
         status: { name: string };
     }[];
+    isActive: boolean;
+    lastLoginAt: Date | null | undefined;
     createdAt: Date;
 };
 
 export type PostType = {
     id: string;
-    user: { id: string; fullName: string; username: string | null; images: { url: string }[] };
+    user: {
+        id: string;
+        fullName: string;
+        username: string | null;
+        images: { url: string }[];
+        isActive: boolean;
+        lastLoginAt: Date | null | undefined;
+    };
     content: string | null | undefined;
     images: { url: string }[];
     postType: { name: string } | null | undefined;
+    isHidden: boolean;
     likePosts: { id: string; count: number; userId: string }[];
-    comments: { id: string; content: string; user: { fullName: string; images: { url: string }[] } }[];
+    hidePosts: { id: string; userId: string }[];
+    comments: {
+        id: string;
+        content: string;
+        user: { fullName: string; images: { url: string }[] };
+        createdAt: Date;
+        replies: {
+            id: string;
+            content: string;
+            user: { fullName: string; images: { url: string }[] };
+            createdAt: Date;
+        }[];
+    }[];
     shares: { id: string; count: number; userId: string }[];
     createdAt: Date;
 };
 
 export type StoryType = {
     id: string;
-    user: { id: string; fullName: string; username: string | null; images: { url: string }[] };
+    user: {
+        id: string;
+        fullName: string;
+        username: string | null;
+        images: { url: string }[];
+        isActive: boolean;
+        lastLoginAt: Date | null | undefined;
+    };
     content: string | null | undefined;
     images: { url: string }[];
     mediaUrls: { url: string }[];

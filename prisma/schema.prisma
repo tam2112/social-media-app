@@ -15,27 +15,57 @@ datasource db {
 }
 
 model User {
-  id          String       @id @default(uuid())
+  id          String         @id @default(uuid())
   fullName    String
-  username    String?      @unique
+  username    String?        @unique
   bio         String?
-  email       String       @unique
+  email       String         @unique
   password    String
   roleId      String
-  role        Role         @relation(fields: [roleId], references: [id])
+  role        Role           @relation(fields: [roleId], references: [id])
   images      Image[]
   location    String?
+  gender      Gender         @default(PreferNotToSay)
+  birthday    DateTime?
+  isActive    Boolean        @default(false)
+  lastLoginAt DateTime?
   followers   Follower[]
   followings  Following[]
   connections Connection[]
-  createdAt   DateTime     @default(now())
+  createdAt   DateTime       @default(now())
   posts       Post[]
   likePosts   LikePost[]
+  hidePosts   HidePost[]
   stories     Story[]
   viewStories ViewStory[]
   messages    Message[]
   comments    Comment[]
+  replies     ReplyComment[]
   shares      Share[]
+  otps        OTP[]
+}
+
+enum Gender {
+  Male
+  Female
+  Other
+  PreferNotToSay
+}
+
+model OTP {
+  id        String   @id @default(uuid())
+  code      String   @unique
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  email     String
+  type      OTPType  @default(SIGNUP)
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+enum OTPType {
+  SIGNUP
+  RECOVER
 }
 
 model Follower {
@@ -79,7 +109,9 @@ model Post {
   images     Image[]
   postTypeId String?
   postType   Type?      @relation(fields: [postTypeId], references: [id])
+  isHidden   Boolean    @default(false)
   likePosts  LikePost[]
+  hidePosts  HidePost[]
   createdAt  DateTime   @default(now())
   comments   Comment[]
   shares     Share[]
@@ -88,6 +120,15 @@ model Post {
 model LikePost {
   id        String   @id @default(uuid())
   count     Int
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  postId    String
+  post      Post     @relation(fields: [postId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model HidePost {
+  id        String   @id @default(uuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   postId    String
@@ -143,12 +184,23 @@ model Type {
 }
 
 model Comment {
+  id        String         @id @default(uuid())
+  content   String
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+  postId    String
+  post      Post           @relation(fields: [postId], references: [id])
+  createdAt DateTime       @default(now())
+  replies   ReplyComment[]
+}
+
+model ReplyComment {
   id        String   @id @default(uuid())
   content   String
   userId    String
   user      User     @relation(fields: [userId], references: [id])
-  postId    String
-  post      Post     @relation(fields: [postId], references: [id])
+  commentId String
+  comment   Comment  @relation(fields: [commentId], references: [id])
   createdAt DateTime @default(now())
 }
 

@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { jwtDecode } from 'jwt-decode';
 
 // Các đường dẫn công khai (không cần token)
-const publicPaths = ['/sign-in', '/sign-up'];
+const publicPaths = ['/sign-in', '/sign-up', '/recover'];
 
 interface DecodedToken {
     userId: string;

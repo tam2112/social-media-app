@@ -1,12 +1,13 @@
 'use client';
 
 import { sendConnectionRequest, toggleFollow } from '@/lib/actions/user.action';
+import { bioWithLinks } from '@/lib/utils';
 import { assets } from '@/public/assets';
 import { useUserStore } from '@/store/user';
 import { UserType } from '@/types/types';
 import { MapPin, Plus, UserPlus, MessageCircle } from 'lucide-react';
 import Image from 'next/image';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 
 export default function UserCard({ user, fetchUsers }: { user: UserType; fetchUsers: () => Promise<void> }) {
@@ -17,6 +18,18 @@ export default function UserCard({ user, fetchUsers }: { user: UserType; fetchUs
             fetchCurrentUser();
         }
     }, [fetchCurrentUser, currentUser]);
+
+    const [truncatedBioHtml, setTruncatedBioHtml] = useState('');
+
+    useEffect(() => {
+        if (user.bio) {
+            setTruncatedBioHtml(user.bio);
+        } else {
+            setTruncatedBioHtml('NO BIO');
+        }
+    }, [user.bio]);
+
+    const bio = bioWithLinks(truncatedBioHtml);
 
     // Trạng thái cho Follow
     const [followState, followAction] = useActionState(toggleFollow, {
@@ -141,11 +154,11 @@ export default function UserCard({ user, fetchUsers }: { user: UserType; fetchUs
                     alt="profile"
                     width={64}
                     height={64}
-                    className="rounded-full size-16 mx-auto"
+                    className="rounded-full size-16 mx-auto object-cover"
                 />
                 <p className="mt-4 font-semibold">{user.fullName}</p>
                 <p className="text-gray-500 font-light">@{user.username ? user.username : 'nousername'}</p>
-                <p className="text-gray-600 mt-2 text-center text-sm">{user.bio ? user.bio : 'NO BIO'}</p>
+                <p className="text-gray-600 mt-2 text-center text-sm" dangerouslySetInnerHTML={{ __html: bio }}></p>
             </div>
             <div className="flex items-center justify-center gap-2 mt-4 text-xs text-gray-600">
                 <div className="flex items-center gap-1 border border-gray-300 rounded-full px-3 py-1">

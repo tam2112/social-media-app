@@ -2,14 +2,130 @@
 
 import bcrypt from 'bcrypt';
 
-import { loginSchema, LoginSchema, signUpSchema, SignUpSchema, UserSchema } from '../validation/user.form';
+import {
+    loginSchema,
+    LoginSchema,
+    RecoverSchema,
+    recoverSchema,
+    signUpSchema,
+    SignUpSchema,
+    UserSchema,
+    verifyCodeSchema,
+} from '../validation/user.form';
 import prisma from '../prisma';
 import { generateToken } from '../auth';
 import { Role, User } from '@/types/prisma';
+import { sendMail } from '../gmail';
+import { z } from 'zod';
 
 type CurrentState = { success: boolean; error: boolean };
 type UpdateImageState = { success: boolean; error: boolean; message?: string; imageUrl?: string };
 type FollowState = { success: boolean; error: boolean; message?: string };
+
+export const initiateSignupOTP = async (
+    email: string,
+): Promise<{
+    success: boolean;
+    error: boolean;
+    message?: string;
+}> => {
+    try {
+        // Validate email
+        const schema = z.object({
+            email: z.string().nonempty({ message: 'Email is required' }).email({ message: 'Invalid email' }),
+        });
+        schema.parse({ email });
+
+        // Check for existing active OTP to prevent spam
+        const existingOTP = await prisma.oTP.findFirst({
+            where: {
+                email,
+                type: 'SIGNUP',
+                expiresAt: { gte: new Date() },
+            },
+        });
+
+        if (existingOTP) {
+            return {
+                success: false,
+                error: true,
+                message: 'OTP already sent recently. Please wait for it to expire.',
+            };
+        }
+
+        // Generate 6-digit verification code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+
+        // Store verification code
+        await prisma.oTP.create({
+            data: {
+                code,
+                email,
+                type: 'SIGNUP',
+                expiresAt,
+            },
+        });
+
+        // Send verification code via email
+        const mailOptions = {
+            from: process.env.SENDER_EMAIL,
+            to: email,
+            subject: 'Your Sign Up Verification Code',
+            text: `Your sign up verification code is: ${code}. It expires in 10 minutes.`,
+            html: `<p>Your sign up verification code is: <strong>${code}</strong>. It expires in 10 minutes.</p>`,
+        };
+
+        await sendMail(mailOptions);
+        console.log(`Sign up OTP for ${email}: ${code}`); // Remove in prod
+
+        return {
+            success: true,
+            error: false,
+            message: 'OTP sent to your email',
+        };
+    } catch (error) {
+        console.error('Error in initiateSignupOTP:', error);
+        if (error instanceof z.ZodError) {
+            return { success: false, error: true, message: error.errors[0].message };
+        }
+        return { success: false, error: true, message: 'Failed to send OTP' };
+    }
+};
+
+export const verifySignupOTP = async (
+    email: string,
+    otp: string,
+): Promise<{
+    success: boolean;
+    error: boolean;
+    message?: string;
+}> => {
+    try {
+        if (!otp) {
+            return { success: false, error: true, message: 'OTP is required' };
+        }
+
+        const verificationOtp = await prisma.oTP.findFirst({
+            where: {
+                email,
+                code: otp,
+                type: 'SIGNUP',
+                expiresAt: { gte: new Date() },
+            },
+        });
+
+        if (!verificationOtp) {
+            return { success: false, error: true, message: 'Invalid or expired OTP code' };
+        }
+
+        // Không delete OTP ở đây, chỉ verify (delete khi tạo user thành công)
+        return { success: true, error: false, message: 'OTP verified' };
+    } catch (error) {
+        console.error('Error in verifySignupOTP:', error);
+        return { success: false, error: true, message: 'Verification failed' };
+    }
+};
 
 export const signUpUser = async (
     currentState: CurrentState,
@@ -20,10 +136,23 @@ export const signUpUser = async (
     message?: string;
     token?: string;
     userId?: string;
+    fullName?: string;
+    email?: string;
+    role?: string;
     user?: User & { role: Role };
 }> => {
     try {
         signUpSchema().parse(data);
+
+        if (data.otp) {
+            console.log(`Verifying OTP for ${data.email}: ${data.otp}`); // Remove in prod
+        } else {
+            return {
+                success: false,
+                error: true,
+                message: 'OTP is required',
+            };
+        }
 
         // check full name exists
         const existingFullName = await prisma.user.findFirst({
@@ -79,15 +208,30 @@ export const signUpUser = async (
             },
         });
 
+        await prisma.user.update({
+            where: { id: newUser.id },
+            data: {
+                isActive: true,
+            },
+        });
+
         // Tạo token cho người dùng
         const token = generateToken(newUser.id, newUser.role.name);
 
         const result = {
             success: true,
             error: false,
+            message: 'Sign up successful',
             token,
             userId: newUser.id,
             user: newUser,
+            fullName: newUser.fullName,
+            email: newUser.email,
+            role: newUser.role.name,
+            users: {
+                ...newUser,
+                role: newUser.role.name,
+            },
         };
         console.log('signUpUser result:', result);
 
@@ -125,6 +269,11 @@ export const signInUser = async (currentState: CurrentState, data: LoginSchema) 
             };
         }
 
+        await prisma.user.update({
+            where: { id: user.id },
+            data: { isActive: true },
+        });
+
         // Generate token with role information
         const token = generateToken(user.id, user.role.name);
         const userId = user.id;
@@ -148,6 +297,193 @@ export const signInUser = async (currentState: CurrentState, data: LoginSchema) 
     } catch (error) {
         console.error('Error in signInUser:', error);
         return { success: false, error: true, message: 'Sign in failed' };
+    }
+};
+
+export const logoutUser = async (
+    userId: string,
+): Promise<{
+    success: boolean;
+    error: boolean;
+    message?: string;
+}> => {
+    try {
+        if (!userId) {
+            return {
+                success: false,
+                error: true,
+                message: 'User ID is required',
+            };
+        }
+
+        await prisma.user.update({
+            where: { id: userId },
+            data: {
+                isActive: false,
+                lastLoginAt: new Date(), // Thời gian logout
+            },
+        });
+
+        return {
+            success: true,
+            error: false,
+            message: 'Logout successful',
+        };
+    } catch (error) {
+        console.error('Error in logoutUser:', error);
+        return { success: false, error: true, message: 'Logout failed' };
+    }
+};
+
+// Password Recovery Actions
+export const initiatePasswordRecovery = async (currentState: CurrentState, data: { email: string }) => {
+    try {
+        // Validate email
+        const schema = recoverSchema();
+        schema.parse({ email: data.email });
+
+        // Check if email exists
+        const user = await prisma.user.findUnique({
+            where: { email: data.email },
+        });
+
+        if (!user) {
+            return {
+                success: false,
+                error: true,
+                message: 'Email not exists',
+            };
+        }
+
+        // Generate 6-digit verification code
+        const code = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes expiry
+
+        // Store verification code
+        await prisma.oTP.create({
+            data: {
+                code,
+                userId: user.id,
+                email: data.email,
+                type: 'RECOVER',
+                expiresAt,
+            },
+        });
+
+        // Send verification code via email
+        const mailOptions = {
+            from: process.env.SENDER_EMAIL,
+            to: data.email,
+            subject: 'Your Password Recovery Code',
+            text: `Your password recovery code is: ${code}`,
+            html: `<p>OTP: <strong>${code}</strong></p>`,
+        };
+
+        await sendMail(mailOptions);
+        console.log(`Verification code for ${data.email}: ${code}`);
+
+        return {
+            success: true,
+            error: false,
+            userId: user.id,
+            message: 'OTP sent to email',
+        };
+    } catch (error) {
+        console.error('Error in initiatePasswordRecovery:', error);
+        if (error instanceof z.ZodError) {
+            return { success: false, error: true, message: error.message };
+        }
+        return { success: false, error: true, message: 'Recovery failed' };
+    }
+};
+
+export const verifyRecoveryCode = async (
+    currentState: CurrentState,
+    data: { userId: string; verificationCode: string },
+) => {
+    try {
+        // Validate code
+        const schema = verifyCodeSchema();
+        schema.parse({ verificationCode: data.verificationCode });
+
+        // Find verification code
+        const verificationCode = await prisma.oTP.findFirst({
+            where: {
+                userId: data.userId,
+                type: 'RECOVER',
+                code: data?.verificationCode,
+                expiresAt: { gte: new Date() },
+            },
+        });
+
+        if (!verificationCode) {
+            return {
+                success: false,
+                error: true,
+                message: 'Invalid or expired OTP code',
+            };
+        }
+
+        // Code is valid, delete it to prevent reuse
+        await prisma.oTP.delete({
+            where: { id: verificationCode.id },
+        });
+
+        return {
+            success: true,
+            error: false,
+            message: 'OTP verified successfully',
+        };
+    } catch (error) {
+        console.error('Error in verifyRecoveryCode:', error);
+        if (error instanceof z.ZodError) {
+            return { success: false, error: true, message: error.message };
+        }
+        return { success: false, error: true, message: 'Recovery failed' };
+    }
+};
+
+export const completePasswordRecovery = async (
+    currentState: CurrentState,
+    data: RecoverSchema & { userId: string },
+) => {
+    try {
+        // Validate input
+        recoverSchema().parse(data);
+
+        // Find user
+        const user = await prisma.user.findUnique({
+            where: { id: data.userId },
+        });
+
+        if (!user) {
+            return {
+                success: false,
+                error: true,
+                message: 'User not found',
+            };
+        }
+
+        // Hash new password
+        const hashedNewPassword = await bcrypt.hash(data.newPassword!, 10);
+
+        // Update password
+        await prisma.user.update({
+            where: { id: data.userId },
+            data: { password: hashedNewPassword },
+        });
+
+        return {
+            success: true,
+            error: false,
+            message: 'Password reset successful',
+        };
+    } catch (error) {
+        console.error('Error in completePasswordRecovery:', error);
+        if (error instanceof z.ZodError) {
+            return { success: false, error: true, message: error.message };
+        }
+        return { success: false, error: true, message: 'Recovery failed' };
     }
 };
 
@@ -202,6 +538,8 @@ export const getUsers = async () => {
                         status: { select: { name: true } },
                     },
                 },
+                isActive: true,
+                lastLoginAt: true,
                 createdAt: true,
             },
         });
@@ -263,6 +601,8 @@ export const getCurrentUser = async (userId: string) => {
                         status: { select: { name: true } },
                     },
                 },
+                isActive: true,
+                lastLoginAt: true,
                 createdAt: true,
             },
         });
@@ -281,6 +621,8 @@ export const getUserById = async (userId: string) => {
                 fullName: true,
                 username: true,
                 bio: true,
+                gender: true,
+                birthday: true,
                 email: true,
                 images: { select: { url: true } },
                 location: true,
@@ -324,6 +666,8 @@ export const getUserById = async (userId: string) => {
                         status: { select: { name: true } },
                     },
                 },
+                isActive: true,
+                lastLoginAt: true,
                 createdAt: true,
             },
         });
@@ -344,6 +688,8 @@ export const getConnections = async () => {
                         username: true,
                         bio: true,
                         images: { select: { url: true } },
+                        isActive: true,
+                        lastLoginAt: true,
                     },
                 },
                 status: { select: { name: true } },

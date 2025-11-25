@@ -3,6 +3,8 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import Cookies from 'js-cookie';
 import toast from 'react-hot-toast';
+import { logoutUser } from '@/lib/actions/user.action';
+import { useRouter } from 'next/navigation';
 
 type AuthContextType = {
     isLoggedIn: boolean;
@@ -14,6 +16,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const [isLoggedIn, setIsLoggedIn] = useState(false);
+    const router = useRouter();
 
     useEffect(() => {
         const token = Cookies.get('token');
@@ -21,11 +24,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setIsLoggedIn(!!token);
     }, []);
 
-    const logout = () => {
-        toast.success('Sign out successful!!');
-        Cookies.remove('token');
-        Cookies.remove('userId');
-        setIsLoggedIn(false);
+    const logout = async () => {
+        try {
+            const userId = Cookies.get('userId');
+            if (userId) {
+                await logoutUser(userId);
+            }
+            toast.success('Sign out successful!!');
+            router.push('/sign-in');
+            Cookies.remove('token');
+            Cookies.remove('userId');
+            setIsLoggedIn(false);
+        } catch (error) {
+            console.error('Logout error:', error);
+            toast.error('Logout failed');
+            // Fallback: Vẫn remove cookies
+            Cookies.remove('token');
+            Cookies.remove('userId');
+            setIsLoggedIn(false);
+        }
     };
 
     return <AuthContext.Provider value={{ isLoggedIn, setIsLoggedIn, logout }}>{children}</AuthContext.Provider>;

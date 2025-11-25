@@ -55,17 +55,24 @@ export default function Sidebar({
             </div>
             <div className="w-full border-t border-gray-200 p-4 px-7 flex items-center justify-between">
                 <div className="flex gap-2 items-center cursor-pointer">
-                    <Image
-                        src={
-                            currentUser && currentUser?.images.length > 0
-                                ? currentUser?.images[0]?.url
-                                : assets.sample_profile
-                        }
-                        alt="profile"
-                        width={32}
-                        height={32}
-                        className="size-8 rounded-full object-cover"
-                    />
+                    <div className="relative">
+                        <Image
+                            src={
+                                currentUser && currentUser?.images.length > 0
+                                    ? currentUser?.images[0]?.url
+                                    : assets.sample_profile
+                            }
+                            alt="profile"
+                            width={32}
+                            height={32}
+                            className="size-8 rounded-full object-cover"
+                        />
+                        <span
+                            className={`size-2 rounded-full border border-white absolute z-10 top-0 right-0 ${
+                                currentUser?.isActive ? 'bg-green-500' : 'bg-amber-500'
+                            }`}
+                        ></span>
+                    </div>
                     <div>
                         <h1 className="text-sm font-medium">{currentUser?.fullName}</h1>
                         <p className="text-xs text-gray-500">

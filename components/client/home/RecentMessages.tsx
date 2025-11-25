@@ -10,6 +10,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
+import { useGlobalLoadingStore } from '@/store/loading';
+import Loading from '../helper/Loading';
 
 type Conversation = {
     connectionId: string;
@@ -17,6 +19,7 @@ type Conversation = {
         id: string;
         fullName: string;
         images: { url: string }[];
+        isActive: boolean;
     };
     latestMessage: {
         id: string;
@@ -27,6 +30,8 @@ type Conversation = {
 } | null;
 
 export default function RecentMessages() {
+    const { isLoading: globalLoading } = useGlobalLoadingStore();
+
     const { currentUser, fetchCurrentUser } = useUserStore();
     const [recentConversations, setRecentConversations] = useState<Conversation[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -62,6 +67,10 @@ export default function RecentMessages() {
         loadRecentMessages();
     }, [currentUser?.id]);
 
+    if (globalLoading) {
+        return <Loading />;
+    }
+
     return (
         <div className="bg-white max-w-xs mt-4 p-4 min-h-20 rounded-md shadow text-xs text-slate-800">
             <h3 className="font-semibold text-slate-800 mb-4">Recent Messages</h3>
@@ -80,17 +89,24 @@ export default function RecentMessages() {
                             href={`/messages/${conv!.targetUser.id}`}
                             className="flex items-start gap-2 py-2 hover:bg-slate-100"
                         >
-                            <Image
-                                src={
-                                    conv!.targetUser.images && conv!.targetUser.images.length > 0
-                                        ? conv!.targetUser.images[0]?.url
-                                        : assets.sample_profile
-                                }
-                                alt="profile"
-                                width={32}
-                                height={32}
-                                className="size-8 rounded-full"
-                            />
+                            <div className="relative">
+                                <Image
+                                    src={
+                                        conv!.targetUser.images && conv!.targetUser.images.length > 0
+                                            ? conv!.targetUser.images[0]?.url
+                                            : assets.sample_profile
+                                    }
+                                    alt="profile"
+                                    width={32}
+                                    height={32}
+                                    className="size-8 rounded-full object-cover"
+                                />
+                                <span
+                                    className={`size-2 rounded-full border border-white absolute top-0 right-0 ${
+                                        conv!.targetUser.isActive ? 'bg-green-500' : 'bg-amber-500'
+                                    }`}
+                                ></span>
+                            </div>
                             <div className="w-full">
                                 <div className="flex justify-between">
                                     <p className="font-medium">{conv!.targetUser.fullName}</p>

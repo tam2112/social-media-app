@@ -62,6 +62,8 @@ export default function ProfileModal({
                 setValue('username', user.username || '');
                 setValue('bio', user.bio || '');
                 setValue('location', user.location || '');
+                setValue('gender', user.gender || 'PreferNotToSay');
+                setValue('birthday', user.birthday ? new Date(user.birthday) : undefined);
 
                 // Set images & cover photo
                 if (user.images && user.images.length > 0) {
@@ -276,6 +278,35 @@ export default function ProfileModal({
                             {errors.location?.message && (
                                 <p className="text-xs text-red-400 max-w-[300px]">
                                     {errors.location?.message.toString()}
+                                </p>
+                            )}
+                        </div>
+                        {/* gender */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Gender</label>
+                            <select {...register('gender')} className="w-full p-3 border border-gray-200 rounded-lg">
+                                <option value="PreferNotToSay">Prefer not to say</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            {errors.gender?.message && (
+                                <p className="text-xs text-red-400 max-w-[300px]">
+                                    {errors.gender?.message.toString()}
+                                </p>
+                            )}
+                        </div>
+                        {/* birthday */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1">Birthday</label>
+                            <input
+                                type="date"
+                                {...register('birthday')}
+                                className="w-full p-3 border border-gray-200 rounded-lg"
+                            />
+                            {errors.birthday?.message && (
+                                <p className="text-xs text-red-400 max-w-[300px]">
+                                    {errors.birthday?.message.toString()}
                                 </p>
                             )}
                         </div>

@@ -9,7 +9,16 @@ export const getStories = async () => {
     try {
         const stories = await prisma.story.findMany({
             include: {
-                user: { select: { id: true, fullName: true, username: true, images: { select: { url: true } } } },
+                user: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        username: true,
+                        images: { select: { url: true } },
+                        isActive: true,
+                        lastLoginAt: true,
+                    },
+                },
                 images: {
                     select: { url: true },
                 },
@@ -32,7 +41,16 @@ export const getStoriesByUser = async (userId: string) => {
         const stories = await prisma.story.findMany({
             where: { userId },
             include: {
-                user: { select: { id: true, fullName: true, username: true, images: { select: { url: true } } } },
+                user: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        username: true,
+                        images: { select: { url: true } },
+                        isActive: true,
+                        lastLoginAt: true,
+                    },
+                },
                 images: {
                     select: { url: true },
                 },
@@ -65,7 +83,16 @@ export const getStoryById = async (id: string) => {
         const story = await prisma.story.findUnique({
             where: { id },
             include: {
-                user: { select: { id: true, fullName: true, username: true, images: { select: { url: true } } } },
+                user: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        username: true,
+                        images: { select: { url: true } },
+                        isActive: true,
+                        lastLoginAt: true,
+                    },
+                },
                 images: {
                     select: { url: true },
                 },

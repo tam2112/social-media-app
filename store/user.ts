@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import Cookies from 'js-cookie';
 import { getCurrentUser, getUserById, getUsers } from '@/lib/actions/user.action';
+import { useGlobalLoadingStore } from './loading';
 
 type User = {
     id: string;
@@ -47,6 +48,8 @@ type User = {
         };
         status: { name: string };
     }[];
+    isActive: boolean;
+    lastLoginAt: Date | null | undefined;
     createdAt: Date;
 };
 
@@ -59,33 +62,46 @@ type UserStore = {
     fetchUserById: (userId: string) => Promise<void>;
 };
 
-export const useUserStore = create<UserStore>((set) => ({
-    users: [],
-    fetchUsers: async () => {
-        try {
-            const data = await getUsers();
-            set({ users: data });
-        } catch (error) {
-            console.error('Error fetching users:', error);
-        }
-    },
-    currentUser: null,
-    fetchCurrentUser: async () => {
-        try {
-            const userId = Cookies.get('userId') || '';
-            const data = await getCurrentUser(userId);
-            set({ currentUser: data });
-        } catch (error) {
-            console.error('Error fetching currentUser:', error);
-        }
-    },
-    userById: null,
-    fetchUserById: async (userId: string) => {
-        try {
-            const data = await getUserById(userId);
-            set({ userById: data });
-        } catch (error) {
-            console.error('Error fetching userById:', error);
-        }
-    },
-}));
+export const useUserStore = create<UserStore>((set) => {
+    const globalStore = useGlobalLoadingStore.getState();
+    const { increment, decrement } = globalStore;
+    return {
+        users: [],
+        fetchUsers: async () => {
+            increment();
+            try {
+                const data = await getUsers();
+                set({ users: data });
+            } catch (error) {
+                console.error('Error fetching users:', error);
+            } finally {
+                decrement();
+            }
+        },
+        currentUser: null,
+        fetchCurrentUser: async () => {
+            increment();
+            try {
+                const userId = Cookies.get('userId') || '';
+                const data = await getCurrentUser(userId);
+                set({ currentUser: data });
+            } catch (error) {
+                console.error('Error fetching currentUser:', error);
+            } finally {
+                decrement();
+            }
+        },
+        userById: null,
+        fetchUserById: async (userId: string) => {
+            increment();
+            try {
+                const data = await getUserById(userId);
+                set({ userById: data });
+            } catch (error) {
+                console.error('Error fetching userById:', error);
+            } finally {
+                decrement();
+            }
+        },
+    };
+});

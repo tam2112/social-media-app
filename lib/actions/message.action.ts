@@ -74,6 +74,7 @@ export async function fetchRecentMessages(
                     id: true,
                     fullName: true,
                     images: true,
+                    isActive: true,
                 },
             });
 
