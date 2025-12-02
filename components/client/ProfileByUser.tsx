@@ -11,6 +11,7 @@ import { UserType } from '@/types/types';
 import { usePostStore } from '@/store/post';
 import { useGlobalLoadingStore } from '@/store/loading';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function ProfileByUser({ id, user }: { id: string; user: UserType | null | undefined }) {
     const { isLoading: globalLoading } = useGlobalLoadingStore();
@@ -26,7 +27,10 @@ export default function ProfileByUser({ id, user }: { id: string; user: UserType
     return (
         <>
             {user && (
-                <div className="relative h-full overflow-y-scroll no-scrollbar bg-gray-50 p-6">
+                <div
+                    id="profile-user-scroll-container"
+                    className="relative h-full overflow-y-scroll no-scrollbar bg-gray-50 p-6"
+                >
                     <div className="max-w-3xl mx-auto">
                         {/* profile card */}
                         <div className="bg-white rounded-2xl shadow overflow-hidden">
@@ -109,6 +113,7 @@ export default function ProfileByUser({ id, user }: { id: string; user: UserType
                 </div>
             )}
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="profile-user-scroll-container" />
         </>
     );
 }

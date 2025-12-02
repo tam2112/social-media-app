@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function Messages() {
     const { isLoading: globalLoading } = useGlobalLoadingStore();
@@ -38,7 +39,7 @@ export default function Messages() {
 
     return (
         <>
-            <div className="min-h-screen relative bg-slate-50">
+            <div id="message-scroll-container" className="min-h-screen relative bg-slate-50">
                 <div className="max-w-full mx-auto p-6 px-10">
                     {/* title */}
                     <div className="mb-8">
@@ -111,6 +112,7 @@ export default function Messages() {
                 </div>
             </div>
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="message-scroll-container" />
         </>
     );
 }

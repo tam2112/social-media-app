@@ -15,34 +15,36 @@ datasource db {
 }
 
 model User {
-  id          String         @id @default(uuid())
-  fullName    String
-  username    String?        @unique
-  bio         String?
-  email       String         @unique
-  password    String
-  roleId      String
-  role        Role           @relation(fields: [roleId], references: [id])
-  images      Image[]
-  location    String?
-  gender      Gender         @default(PreferNotToSay)
-  birthday    DateTime?
-  isActive    Boolean        @default(false)
-  lastLoginAt DateTime?
-  followers   Follower[]
-  followings  Following[]
-  connections Connection[]
-  createdAt   DateTime       @default(now())
-  posts       Post[]
-  likePosts   LikePost[]
-  hidePosts   HidePost[]
-  stories     Story[]
-  viewStories ViewStory[]
-  messages    Message[]
-  comments    Comment[]
-  replies     ReplyComment[]
-  shares      Share[]
-  otps        OTP[]
+  id                String         @id @default(uuid())
+  fullName          String
+  username          String?        @unique
+  bio               String?
+  email             String         @unique
+  password          String
+  roleId            String
+  role              Role           @relation(fields: [roleId], references: [id])
+  images            Image[]
+  location          String?
+  gender            Gender         @default(PreferNotToSay)
+  birthday          DateTime?
+  isActive          Boolean        @default(false)
+  lastLoginAt       DateTime?
+  followers         Follower[]
+  followings        Following[]
+  connections       Connection[]
+  createdAt         DateTime       @default(now())
+  posts             Post[]
+  likePosts         LikePost[]
+  hidePosts         HidePost[]
+  stories           Story[]
+  viewStories       ViewStory[]
+  messages          Message[]
+  comments          Comment[]
+  replies           ReplyComment[]
+  shares            Share[]
+  notifications     Notification[] @relation("RecipientNotifications")
+  sentNotifications Notification[] @relation("ActorNotifications")
+  otps              OTP[]
 }
 
 enum Gender {
@@ -66,6 +68,30 @@ model OTP {
 enum OTPType {
   SIGNUP
   RECOVER
+}
+
+model Notification {
+  id             String           @id @default(uuid())
+  type           NotificationType
+  postId         String
+  post           Post             @relation(fields: [postId], references: [id])
+  actorId        String
+  actor          User             @relation("ActorNotifications", fields: [actorId], references: [id])
+  recipientId    String
+  recipient      User             @relation("RecipientNotifications", fields: [recipientId], references: [id])
+  commentId      String?
+  comment        Comment?         @relation("NotificationComment", fields: [commentId], references: [id])
+  replyCommentId String?
+  replyComment   ReplyComment?    @relation("NotificationReplyComment", fields: [replyCommentId], references: [id])
+  isRead         Boolean          @default(false)
+  isNew          Boolean          @default(true)
+  createdAt      DateTime         @default(now())
+}
+
+enum NotificationType {
+  LIKE
+  COMMENT
+  SHARE
 }
 
 model Follower {
@@ -102,19 +128,20 @@ model Status {
 }
 
 model Post {
-  id         String     @id @default(uuid())
-  userId     String
-  user       User       @relation(fields: [userId], references: [id])
-  content    String?
-  images     Image[]
-  postTypeId String?
-  postType   Type?      @relation(fields: [postTypeId], references: [id])
-  isHidden   Boolean    @default(false)
-  likePosts  LikePost[]
-  hidePosts  HidePost[]
-  createdAt  DateTime   @default(now())
-  comments   Comment[]
-  shares     Share[]
+  id            String         @id @default(uuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id])
+  content       String?
+  images        Image[]
+  postTypeId    String?
+  postType      Type?          @relation(fields: [postTypeId], references: [id])
+  isHidden      Boolean        @default(false)
+  likePosts     LikePost[]
+  hidePosts     HidePost[]
+  createdAt     DateTime       @default(now())
+  comments      Comment[]
+  shares        Share[]
+  notifications Notification[]
 }
 
 model LikePost {
@@ -184,24 +211,26 @@ model Type {
 }
 
 model Comment {
-  id        String         @id @default(uuid())
-  content   String
-  userId    String
-  user      User           @relation(fields: [userId], references: [id])
-  postId    String
-  post      Post           @relation(fields: [postId], references: [id])
-  createdAt DateTime       @default(now())
-  replies   ReplyComment[]
+  id            String         @id @default(uuid())
+  content       String
+  userId        String
+  user          User           @relation(fields: [userId], references: [id])
+  postId        String
+  post          Post           @relation(fields: [postId], references: [id])
+  createdAt     DateTime       @default(now())
+  replies       ReplyComment[]
+  notifications Notification[] @relation("NotificationComment")
 }
 
 model ReplyComment {
-  id        String   @id @default(uuid())
-  content   String
-  userId    String
-  user      User     @relation(fields: [userId], references: [id])
-  commentId String
-  comment   Comment  @relation(fields: [commentId], references: [id])
-  createdAt DateTime @default(now())
+  id            String         @id @default(uuid())
+  content       String
+  userId        String
+  user          User           @relation(fields: [userId], references: [id])
+  commentId     String
+  comment       Comment        @relation(fields: [commentId], references: [id])
+  createdAt     DateTime       @default(now())
+  notifications Notification[] @relation("NotificationReplyComment")
 }
 
 model Share {

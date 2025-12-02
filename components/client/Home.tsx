@@ -10,6 +10,7 @@ import { useEffect } from 'react';
 import Cookies from 'js-cookie';
 import { useGlobalLoadingStore } from '@/store/loading';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function Home() {
     const { isLoading: globalLoading } = useGlobalLoadingStore();
@@ -31,7 +32,10 @@ export default function Home() {
 
     return (
         <>
-            <div className="h-full overflow-y-scroll no-scrollbar py-10 xl:pr-5 flex items-start justify-center xl:gap-8">
+            <div
+                id="home-scroll-container"
+                className="h-full py-10 xl:pr-5 overflow-y-scroll no-scrollbar flex items-start justify-center xl:gap-8"
+            >
                 {/* stories and post list */}
                 <div>
                     <StoriesBar />
@@ -55,6 +59,7 @@ export default function Home() {
                 </div>
             </div>
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="home-scroll-container" />
         </>
     );
 }

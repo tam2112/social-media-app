@@ -17,13 +17,11 @@ import { uploadFilesToCloudinary, uploadImagesToCloudinary } from '@/lib/upload'
 import { useRouter } from 'next/navigation';
 import { useMessageStore } from '@/store/message';
 import moment from 'moment';
-import { useGlobalLoadingStore } from '@/store/loading';
-import Loading from './helper/Loading';
+import ScrollToBottom from './helper/ScrollToBottom';
 
 export default function ChatBox({ userId }: { userId: string }) {
     const currentUserId = Cookies.get('userId') || '';
 
-    const { isLoading: globalLoading } = useGlobalLoadingStore();
     const { currentUser, userById, fetchCurrentUser, fetchUserById } = useUserStore();
     const { types, fetchTypes } = useTypeStore();
     const { messages, fetchMessages } = useMessageStore();
@@ -45,6 +43,10 @@ export default function ChatBox({ userId }: { userId: string }) {
     }, [fetchCurrentUser, fetchTypes, fetchMessages, fetchUserById, currentUserId, userId]);
 
     const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }, [messages]);
 
     const { register, handleSubmit, reset } = useForm<MessageSchema>({
         resolver: zodResolver(messageSchema()),
@@ -242,7 +244,10 @@ export default function ChatBox({ userId }: { userId: string }) {
                         </p>
                     </div>
                 </div>
-                <div className="p-5 md:px-10 h-full overflow-y-auto">
+                <div
+                    id="chat-box-scroll-container"
+                    className="p-5 md:px-10 h-full overflow-y-scroll no-scrollbar relative"
+                >
                     <div className="space-y-4 max-w-4xl mx-auto">
                         {messages &&
                             messages.map((msg) => (
@@ -286,6 +291,7 @@ export default function ChatBox({ userId }: { userId: string }) {
                             ))}
                         <div ref={messagesEndRef} />
                     </div>
+                    <ScrollToBottom containerId="chat-box-scroll-container" />
                 </div>
                 <form onSubmit={onSubmit} className="px-4">
                     <div className="flex items-center gap-3 pl-5 p-1.5 bg-white w-full max-w-xl mx-auto border border-gray-200 shadow rounded-full mb-5">
@@ -333,7 +339,6 @@ export default function ChatBox({ userId }: { userId: string }) {
                     </div>
                 </form>
             </div>
-            {globalLoading && <Loading />}
         </>
     );
 }

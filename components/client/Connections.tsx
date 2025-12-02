@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function Connections() {
     const { isLoading: globalLoading } = useGlobalLoadingStore();
@@ -125,7 +126,7 @@ export default function Connections() {
 
     return (
         <>
-            <div className="min-h-screen bg-slate-50">
+            <div id="connection-scroll-container" className="min-h-screen bg-slate-50">
                 <div className="max-w-6xl mx-auto p-6">
                     {/* title */}
                     <div className="mb-8">
@@ -261,6 +262,7 @@ export default function Connections() {
                 </div>
             </div>
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="connection-scroll-container" />
         </>
     );
 }

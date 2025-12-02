@@ -58,7 +58,7 @@ export default function PostCard({
     const [truncatedContentHtml, setTruncatedContentHtml] = useState('');
     const [isLiking, setIsLiking] = useState(false);
     const [isHiding, setIsHiding] = useState(false);
-    const [showComment, setShowComment] = useState(false);
+    const [showComment, setShowComment] = useState(true);
     const [showShare, setShowShare] = useState(false);
     const [showFbModal, setShowFbModal] = useState(false);
     const [showTwModal, setShowTwModal] = useState(false);
@@ -245,7 +245,7 @@ export default function PostCard({
 
     return (
         <>
-            <div className="bg-white rounded-xl shadow p-4 space-y-4 w-full max-w-2xl">
+            <div id="post-card-container" className="bg-white rounded-xl shadow p-4 space-y-4 w-full max-w-2xl">
                 {/* user info & setting */}
                 <div className="flex justify-between items-center">
                     {/* user info */}

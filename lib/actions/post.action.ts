@@ -3,6 +3,7 @@
 
 import prisma from '../prisma';
 import { CommentSchema, PostSchema, ReplyCommentSchema } from '../validation/post.form';
+import { createNotification } from './notification.action';
 
 type CurrentState = { success: boolean; error: boolean; message?: string };
 
@@ -251,12 +252,46 @@ export const getPostById = async (id: string) => {
         const post = await prisma.post.findUnique({
             where: { id },
             include: {
-                user: { select: { fullName: true, username: true } },
+                user: {
+                    select: {
+                        id: true,
+                        fullName: true,
+                        username: true,
+                        images: { select: { url: true } },
+                        isActive: true,
+                        lastLoginAt: true,
+                    },
+                },
                 images: {
                     select: { url: true },
                 },
                 postType: { select: { name: true } },
-                likePosts: { select: { id: true } },
+                likePosts: { select: { id: true, count: true, userId: true } },
+                hidePosts: { select: { id: true, userId: true } },
+                comments: {
+                    select: {
+                        id: true,
+                        content: true,
+                        user: {
+                            select: {
+                                fullName: true,
+                                images: { select: { url: true } },
+                                isActive: true,
+                                lastLoginAt: true,
+                            },
+                        },
+                        createdAt: true,
+                        replies: {
+                            select: {
+                                id: true,
+                                content: true,
+                                user: { select: { fullName: true, images: { select: { url: true } } } },
+                                createdAt: true,
+                            },
+                        },
+                    },
+                },
+                shares: { select: { id: true, count: true, userId: true } },
             },
         });
         if (!post) {
@@ -390,6 +425,15 @@ export async function toggleLikePost(userId: string, postId: string) {
             },
         });
 
+        const post = await prisma.post.findUnique({
+            where: { id: postId },
+            include: { user: true },
+        });
+
+        if (!post) {
+            return { success: false, message: 'Post not found' };
+        }
+
         if (existingLike) {
             // Đã like → giảm count, nếu về 0 thì xóa
             if (existingLike.count === 1) {
@@ -411,6 +455,7 @@ export async function toggleLikePost(userId: string, postId: string) {
                     count: 1,
                 },
             });
+            await createNotification('LIKE', postId, userId, post.userId);
         }
 
         return { success: true };
@@ -484,13 +529,17 @@ export async function toggleHidePost(userId: string, postId: string) {
 
 export const addComment = async (prevState: CurrentState, data: CommentSchema) => {
     try {
-        await prisma.comment.create({
+        const newComment = await prisma.comment.create({
             data: {
                 content: data.content,
                 userId: data.userId,
                 postId: data.postId,
             },
+            include: { post: { include: { user: true } } },
         });
+
+        // Create notification for post owner with commentId
+        await createNotification('COMMENT', data.postId, data.userId, newComment.post.userId, newComment.id);
 
         return { success: true, error: false };
     } catch (error) {
@@ -509,13 +558,24 @@ export const addComment = async (prevState: CurrentState, data: CommentSchema) =
 
 export const addReplyComment = async (prevState: CurrentState, data: ReplyCommentSchema) => {
     try {
-        await prisma.replyComment.create({
+        const newReplyComment = await prisma.replyComment.create({
             data: {
                 content: data.content,
                 userId: data.userId,
                 commentId: data.commentId,
             },
+            include: { comment: { include: { post: { include: { user: true } } } } },
         });
+
+        // Create notification for post owner
+        await createNotification(
+            'COMMENT',
+            newReplyComment.comment.post.id,
+            data.userId,
+            newReplyComment.comment.post.userId,
+            undefined,
+            newReplyComment.id,
+        );
 
         return { success: true, error: false };
     } catch (error) {
@@ -545,6 +605,15 @@ export async function sharePost(userId: string, postId: string, platform: 'faceb
             },
         });
 
+        const post = await prisma.post.findUnique({
+            where: { id: postId },
+            include: { user: true },
+        });
+
+        if (!post) {
+            return { success: false, message: 'Post not found' };
+        }
+
         if (existingShare) {
             // Update: increment count, set boolean tương ứng = true
             const updateData: any = { count: { increment: 1 } };
@@ -565,6 +634,9 @@ export async function sharePost(userId: string, postId: string, platform: 'faceb
                 where: { id: existingShare.id },
                 data: updateData,
             });
+
+            // Create notification for post owner
+            await createNotification('SHARE', postId, userId, post.userId);
         } else {
             // Create mới với count = 1, boolean tương ứng = true
             const createData: any = {
@@ -588,6 +660,9 @@ export async function sharePost(userId: string, postId: string, platform: 'faceb
             await prisma.share.create({
                 data: createData,
             });
+
+            // Create notification for post owner
+            await createNotification('SHARE', postId, userId, post.userId);
         }
 
         return { success: true, message: `Shared to ${platform} successfully` };

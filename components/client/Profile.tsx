@@ -15,6 +15,7 @@ import Cookies from 'js-cookie';
 import { useHidePostStore } from '@/store/hidePost';
 import { useGlobalLoadingStore } from '@/store/loading';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function Profile() {
     const userId = Cookies.get('userId') || '';
@@ -53,7 +54,10 @@ export default function Profile() {
     return (
         <>
             {currentUser && (
-                <div className="relative h-full overflow-y-scroll no-scrollbar bg-gray-50 p-6">
+                <div
+                    id="profile-scroll-container"
+                    className="relative h-full overflow-y-scroll no-scrollbar bg-gray-50 p-6"
+                >
                     <div className="max-w-3xl mx-auto">
                         {/* profile card */}
                         <div className="bg-white rounded-2xl shadow overflow-hidden">
@@ -151,6 +155,7 @@ export default function Profile() {
                 </div>
             )}
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="profile-scroll-container" />
         </>
     );
 }

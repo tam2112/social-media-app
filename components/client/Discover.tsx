@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import Cookies from 'js-cookie';
 import { useGlobalLoadingStore } from '@/store/loading';
 import Loading from './helper/Loading';
+import ScrollToTop from './helper/ScrollToTop';
 
 export default function Discover() {
     const { isLoading: globalLoading } = useGlobalLoadingStore();
@@ -66,7 +67,10 @@ export default function Discover() {
 
     return (
         <>
-            <div className="relative h-full overflow-y-scroll bg-linear-to-b from-slate-50 to-white">
+            <div
+                id="discover-scroll-container"
+                className="relative h-full overflow-y-scroll bg-linear-to-b from-slate-50 to-white"
+            >
                 <div className="max-w-6xl mx-auto p-6">
                     {/* title */}
                     <div className="mb-8">
@@ -123,6 +127,7 @@ export default function Discover() {
                 </div>
             </div>
             {globalLoading && <Loading />}
+            <ScrollToTop containerId="discover-scroll-container" />
         </>
     );
 }

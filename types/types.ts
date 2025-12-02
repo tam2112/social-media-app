@@ -106,3 +106,22 @@ export type ConnectionType = {
     statusId: string;
     createdAt: Date;
 };
+
+export type NotificationType = {
+    id: string;
+    type: 'LIKE' | 'COMMENT' | 'SHARE';
+    actor: {
+        id: string;
+        fullName: string;
+        username: string | null | undefined;
+        images: { url: string }[];
+    };
+    post: {
+        id: string;
+        content: string | null | undefined;
+        images: { url: string }[];
+    };
+    isRead: boolean;
+    isNew: boolean;
+    createdAt: Date;
+};

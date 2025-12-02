@@ -1,5 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-// RecentMessage.tsx
 'use client';
 
 import { assets } from '@/public/assets';
@@ -10,8 +9,6 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ImageIcon } from 'lucide-react';
-import { useGlobalLoadingStore } from '@/store/loading';
-import Loading from '../helper/Loading';
 
 type Conversation = {
     connectionId: string;
@@ -30,8 +27,6 @@ type Conversation = {
 } | null;
 
 export default function RecentMessages() {
-    const { isLoading: globalLoading } = useGlobalLoadingStore();
-
     const { currentUser, fetchCurrentUser } = useUserStore();
     const [recentConversations, setRecentConversations] = useState<Conversation[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -66,10 +61,6 @@ export default function RecentMessages() {
 
         loadRecentMessages();
     }, [currentUser?.id]);
-
-    if (globalLoading) {
-        return <Loading />;
-    }
 
     return (
         <div className="bg-white max-w-xs mt-4 p-4 min-h-20 rounded-md shadow text-xs text-slate-800">
@@ -115,7 +106,7 @@ export default function RecentMessages() {
                                     </p>
                                 </div>
                                 <div className="flex justify-between">
-                                    <p className="text-gray-500 max-w-[80%] truncate">
+                                    <div className="text-gray-500 max-w-[80%] truncate">
                                         {conv!.latestMessage.text ? (
                                             conv!.latestMessage.text
                                         ) : (
@@ -123,7 +114,7 @@ export default function RecentMessages() {
                                                 <ImageIcon size={12} /> Media
                                             </div>
                                         )}
-                                    </p>
+                                    </div>
                                     {conv!.unseenCount > 0 && (
                                         <p className="bg-indigo-500 text-white size-4 flex items-center justify-center rounded-full text-[10px]">
                                             {conv!.unseenCount > 9 ? '9+' : conv!.unseenCount}
